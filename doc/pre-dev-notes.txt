@@ -1,0 +1,33 @@
+Basic select object stucture:
+
+Transformer should convert the string of "select * from 23" to the following json object.
+
+{
+    "select": "*",
+    "from": 23
+}
+
+
+filtering
+
+{
+    "select": "*",
+    "from": 23,
+    "where": 
+}
+
+
+union
+
+{
+    "union":[
+        {
+            "select" : "*",
+            "from": 18
+        },
+        {
+            "select" : "*",
+            "from": 23
+        }
+    ]
+}
