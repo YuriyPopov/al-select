@@ -9,12 +9,12 @@ page 50100 Select
         area(Content)
         {
 
-            field(Input; Input)
+            field(Input; _input)
             {
                 Caption = 'Input';
-                MultiLine = true;
+                // MultiLine = true;
             }
-            field(Output; Output)
+            field(Output; _output)
             {
                 Caption = 'Output';
                 Editable = false;
@@ -37,16 +37,43 @@ page 50100 Select
                     Select: Codeunit Select;
                     Count: Integer;
                 begin
-                    Select.Init(Input);
+                    Select.Init(_input);
                     while Select.Read() do
                         Count += 1;
 
-                    Output := Format(Count, 0, 9);
+                    _output := Format(Count, 0, 9);
+                end;
+            }
+
+            action(TestLexer)
+            {
+                Caption = 'Test Lexer';
+                Image = TestFile;
+
+                trigger OnAction()
+                var
+                    Scanner: Codeunit "Scanner";
+                    Token: Codeunit "Token";
+                    Stream: InStream;
+                    WriteStream: OutStream;
+                    TempBlob: Codeunit "Temp Blob";
+                begin
+                    Clear(_output);
+
+                    TempBlob.CreateOutStream(WriteStream);
+                    TempBlob.CreateInStream(Stream);
+
+                    WriteStream.WriteText(_input);
+
+                    Scanner.Init(Stream);
+                    while Scanner.NextToken() do
+                        _output += Scanner.Token().Repr() + '; ';
                 end;
             }
         }
     }
 
     var
-        Input, Output : Text;
+        _input: Text;
+        _output: Text;
 }

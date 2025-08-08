@@ -3,6 +3,7 @@ codeunit 50101 Scanner
     var
         _stream: codeunit DotNet_Stream;
         _reader: Codeunit DotNet_BinaryReader;
+        _token: Codeunit Token;
         _currChar: Char;
         _nextChar: Char;
 
@@ -15,45 +16,69 @@ codeunit 50101 Scanner
         Advance();
     end;
 
-    procedure NextToken(var Token: Codeunit "Token"): Boolean
+    procedure Token(): Codeunit "Token"
+    begin
+        exit(_token);
+    end;
+
+    procedure NextToken(): Boolean
+    var
+        LexerErr: Label 'Lexer error: "%1" at position %2 was a complete surprise for me.';
     begin
         case _currChar of
             0:
-                exit(EndOfFile(Token));
-            10, 11, 13, 32:
-                Skip(Token);
+                if not _token.IsEOF() then
+                    exit(EndOfFile());
+
+            10, 11, 13, 32: // '\n', '\t', '\r', ' '
+                exit(Skip());
+
+            42: // '*'
+                exit(Asterisk());
+
+            48 .. 57, 65 .. 90, 97 .. 122, 95: // '0..'9', 'A'..'Z', 'a'..'z', '_'
+                exit(Identifier());
+
             else
-                exit(Identifier(Token));
+                Error(LexerErr, _currChar, _stream.Position());
         end;
     end;
 
-    local procedure EndOfFile(var Token: Codeunit "Token"): Boolean
+    local procedure EndOfFile(): Boolean
     begin
-        Token.Init("Token Type"::EOF);
+        _token.Init("Token Type"::EOF);
+        exit(true);
     end;
 
-    local procedure Skip(var Token: Codeunit "Token"): Boolean
+    local procedure Skip(): Boolean
     begin
         Advance();
-        exit(NextToken(Token));
+        exit(NextToken());
     end;
 
-    local procedure Identifier(var Token: Codeunit "Token"): Boolean
+    local procedure Asterisk(): Boolean
+    begin
+        _token.Init("Token Type"::ASTERISK);
+        Advance();
+        exit(true);
+    end;
+
+    local procedure Identifier(): Boolean
     var
         buffer: Text;
     begin
-        while _currChar in ['a' .. 'z', 'A' .. 'Z', '_', '0' .. '9'] do begin
+        while _currChar in [48 .. 57, 41 .. 90, 97 .. 122] do begin
             buffer += _currChar;
             Advance();
         end;
 
         case buffer.ToUpper() of
             'SELECT':
-                Token.Init("Token Type"::SELECT);
+                _token.Init("Token Type"::SELECT);
             'FROM':
-                Token.Init("Token Type"::FROM);
+                _token.Init("Token Type"::FROM);
             else
-                Token.Init("Token Type"::IDENTIFIER, buffer);
+                _token.Init("Token Type"::IDENTIFIER, buffer);
         end;
 
         exit(true);
@@ -64,7 +89,7 @@ codeunit 50101 Scanner
         if EOS() then begin
             _currChar := _nextChar;
             _nextChar := 0;
-            exit(_currChar = 0);
+            exit(_currChar > 0);
         end;
 
         if _nextChar = 0 then

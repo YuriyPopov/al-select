@@ -1,8 +1,10 @@
 enum 50100 "Token Type"
 {
     Extensible = false;
-    value(0; EOF) { }
-    value(10; SELECT) { }
-    value(20; FROM) { }
-    value(30; IDENTIFIER) { }
+    value(0; UNDEFINED) { }
+    value(10; EOF) { }
+    value(20; IDENTIFIER) { }
+    value(30; SELECT) { }
+    value(40; ASTERISK) { }
+    value(50; FROM) { }
 }
